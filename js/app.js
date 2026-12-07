@@ -1,5 +1,5 @@
 'use strict';
-/* ===== ЯНПН: состояние, интерфейс, события ===== */
+/* ===== Азариометрия: состояние, интерфейс, события ===== */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const dpr=Math.min(window.devicePixelRatio||1,2);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -129,7 +129,7 @@ function setPoints(defs,names){
 }
 function loadTask(i,{silent=false}={}){
   const t=TASKS[i];S.taskIndex=i;
-  setFigure({key:t.f});
+  setFigure(t.spec||{key:t.f});
   setPoints(t.pts.map((p,j)=>Array.isArray(p)?{type:'edge',a:S.fig.labIdx[p[0]],b:S.fig.labIdx[p[1]],t:p[2]}:{type:'param',task:i,j,t:p.t}),t.names||['P','Q','R']);
   S.step=1;S.stepProg=0;
   renderObjs();recompute();
@@ -779,7 +779,7 @@ $('#zDrag').onclick=()=>{S.zDrag=!S.zDrag;$('#zDrag').setAttribute('aria-pressed
 $('#shot').onclick=()=>{
   const c=document.createElement('canvas');c.width=viewCv.width;c.height=viewCv.height;
   const x=c.getContext('2d');x.fillStyle=COL.paper;x.fillRect(0,0,c.width,c.height);x.drawImage(viewCv,0,0);
-  const a=document.createElement('a');a.download=`yanpn-${S.fig.name.toLowerCase().replace(/\s+/g,'-')}.png`;a.href=c.toDataURL('image/png');a.click();toast('Картинка сохранена');
+  const a=document.createElement('a');a.download=`azariometriya-${S.fig.name.toLowerCase().replace(/\s+/g,'-')}.png`;a.href=c.toDataURL('image/png');a.click();toast('Картинка сохранена');
 };
 $('#stageFull').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await stage.requestFullscreen();}catch(err){stage.classList.toggle('pseudo-full');}};
 $('#inspToggle').onclick=()=>$('#app').classList.toggle('insp-open');
@@ -792,9 +792,10 @@ $$('.tab').forEach(b=>b.onclick=()=>openTab(b.dataset.tab));
 function buildTasks(){
   const figs=['все',...new Set(TASKS.map(t=>t.f))],nm=k=>k==='все'?'Все':FIGKEYS.find(f=>f[0]===k)[1];
   $('#taskFilter').innerHTML=figs.map((k,i)=>`<button data-f="${k}" class="${i===0?'on':''}">${nm(k)}</button>`).join('');
-  const render=f=>{$('#taskList').innerHTML=TASKS.map((t,i)=>({t,i})).filter(({t})=>f==='все'||t.f===f).map(({t,i})=>`
-    <li><span class="t-num">${String(i+1).padStart(2,'0')}</span>
+  const render=f=>{$('#taskList').innerHTML=TASKS.map((t,i)=>({t,i})).filter(({t})=>f==='все'||t.f===f).sort((a,b)=>Number(Boolean(b.t.source))-Number(Boolean(a.t.source))).map(({t,i},n)=>`
+    <li><span class="t-num">${String(n+1).padStart(2,'0')}</span>
       <div class="t-body"><div class="t-meta"><span>${nm(t.f)}</span><span class="t-tag">${t.tag}</span></div><h3>${t.title}</h3><p>${t.text}</p>
+        ${t.source?`<p><a href="${esc(t.source)}" target="_blank" rel="noopener noreferrer">Источник: перспективная модель ФИПИ, № 3</a></p>`:''}
         <details class="t-ans"><summary>Ответ</summary><span>${t.ans}</span></details></div>
       <button class="btn btn-soft" data-i="${i}">Открыть</button></li>`).join('');};
   render('все');
@@ -819,7 +820,7 @@ function calc(){
 $('#pSvg').onclick=()=>{
   const r=calc();if(!r)return;const{a,b,L}=r,pad=10,w=a*2+pad*3,hh=L*2+pad*3;
   const trap=(x,y)=>`<path d="M${x} ${y+L} L${x+a} ${y+L} L${x+(a+b)/2} ${y} L${x+(a-b)/2} ${y} Z" fill="none" stroke="#19191c" stroke-width="0.4"/>`;
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${hh}mm" viewBox="0 0 ${w} ${hh}">${trap(pad,pad)}${trap(pad*2+a,pad)}${trap(pad,pad*2+L)}${trap(pad*2+a,pad*2+L)}<text x="${pad}" y="${hh-2}" font-size="4" font-family="sans-serif">ЯНПН · a=${a} мм, b=${b} мм, боковая сторона ${fmt(L,1)} мм, 45°</text></svg>`;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${hh}mm" viewBox="0 0 ${w} ${hh}">${trap(pad,pad)}${trap(pad*2+a,pad)}${trap(pad,pad*2+L)}${trap(pad*2+a,pad*2+L)}<text x="${pad}" y="${hh-2}" font-size="4" font-family="sans-serif">Азариометрия · a=${a} мм, b=${b} мм, боковая сторона ${fmt(L,1)} мм, 45°</text></svg>`;
   const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})),el=document.createElement('a');el.href=url;el.download=`pyramid-${a}x${b}.svg`;el.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 $('#pTry').onclick=()=>{Holo.setSettings({center:true,mode:4});Holo.open();};
@@ -947,6 +948,7 @@ buildFigGrid();
 buildTasks();
 Holo.init(()=>S,()=>syncOut());
 $('#openHolo').onclick=()=>Holo.open();
+$('#openProjection').onclick=()=>ProjectionPreview.open(S.fig,S.sec.poly);
 loadTask(0,{silent:true});
 setTool('move');openTab('obj');syncChecks();calc();updRoomUi();
 resizeCanvas();

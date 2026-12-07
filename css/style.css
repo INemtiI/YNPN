@@ -436,3 +436,13 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
   .holo-panel{width:calc(100vw - 32px)}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+@media (max-width:540px){
+  :root{--top-h:96px}
+  .top{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:44px 1fr;gap:0 8px;padding:0 12px 4px}
+  .top>.tools{grid-column:1/-1;grid-row:2}
+  .top>.top-actions{grid-column:2;grid-row:1;justify-self:end}
+  .brand{min-width:0}
+  .brand-mark{flex:none}
+  .brand-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
