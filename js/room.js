@@ -1,7 +1,11 @@
 'use strict';
 /* Rooms use an encrypted WebSocket relay. All participants can edit. */
 const Room=(()=>{
-  const SERVER='wss://ynpn-sync.rodionovazarij.workers.dev';
+  /* Сайт на GitHub Pages идёт через Cloudflare. Если сайт открыт с ноутбука в классе (local-server),
+     комнаты работают через тот же ноутбук, интернет не нужен. */
+  const CLOUD='wss://ynpn-sync.rodionovazarij.workers.dev';
+  const SERVER=/^https?:$/.test(location.protocol)&&!location.hostname.endsWith('github.io')
+    ?(location.protocol==='https:'?'wss://':'ws://')+location.host:CLOUD;
   const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const h={}; let ws=null,role=null,code='',count=0,opened=false,stopped=true;
   let reconnectTimer=0, connectTimer=0, sendTimer=0, pending=null, lastSent=0;

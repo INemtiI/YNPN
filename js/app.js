@@ -25,6 +25,8 @@ const ICONS={
   play:'<path d="M8 5v14l11-7z" fill="currentColor"/>',pause:'<path d="M8 5v14M16 5v14" stroke-width="3"/>',
   extend:'<path d="M3 12h18"/><path d="M8 12h8" stroke-width="3.2"/>',
   download:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/>',
+  redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h4"/>',
   sliders:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
   hand:'<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5V4.5a1.5 1.5 0 0 1 3 0V11m0-4.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L3 14.5a1.6 1.6 0 0 1 2.6-1.8L8 15"/>'
 };
@@ -840,6 +842,7 @@ function sceneState(){
     stepsOn:S.stepsOn,step:S.step,bodyStyle:S.bodyStyle,faceStyle:S.faceStyle,extEdges:[...S.extEdges],extSection:S.extSection,holo:Holo.settings};
 }
 function syncOut(force){
+  if(!SYNC.applying)Undo.note();
   if(SYNC.applying||!Room.connected)return;
   const now=performance.now(),wait=50-(now-SYNC.last);clearTimeout(SYNC.timer);
   if(force||wait<=0){SYNC.last=now;Room.send(sceneState());}
@@ -859,7 +862,7 @@ function applyScene(s){
     const stepChanged=s.step!==S.step||s.stepsOn!==S.stepsOn;S.stepsOn=s.stepsOn;S.step=s.step;if(stepChanged)S.stepProg=0;
     if(s.holo)Holo.setSettings(s.holo);
     updOrigin();syncChecks();if(structural)renderObjs();recompute();
-  }finally{SYNC.applying=false;}
+  }finally{SYNC.applying=false;Undo.rebase();}
 }
 function roomLink(){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('room',Room.code);return u.toString();}
 function updRoomUi(){
@@ -888,7 +891,7 @@ if(location.protocol==='file:')$('#roomStatus').textContent='Сайт откры
 (function(){
   const code=new URLSearchParams(location.search).get('room');if(!code)return;
   $('#joinCode').textContent=Room.clean(code);$('#joinSheet').hidden=false;openTab('room');
-  const go=()=>Room.join(code);if(window.Peer)go();else addEventListener('load',go,{once:true});
+  Room.join(code);
   $('#joinHolo').onclick=()=>{$('#joinSheet').hidden=true;Holo.open();};
   $('#joinRemote').onclick=()=>{$('#joinSheet').hidden=true;openTab('obj');};
 })();
@@ -948,8 +951,8 @@ buildFigGrid();
 buildTasks();
 Holo.init(()=>S,()=>syncOut());
 $('#openHolo').onclick=()=>Holo.open();
-$('#openProjection').onclick=()=>ProjectionPreview.open(S.fig,S.sec.poly);
 loadTask(0,{silent:true});
 setTool('move');openTab('obj');syncChecks();calc();updRoomUi();
+Undo.init();
 resizeCanvas();
 requestAnimationFrame(frame);

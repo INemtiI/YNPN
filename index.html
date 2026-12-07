@@ -13,11 +13,13 @@
 <meta property="og:image" content="assets/icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=PT+Serif:ital,wght@0,400;1,400;1,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=PT+Serif:ital,wght@0,400;1,400;1,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/style.css">
 <style>
 /* Разделы временно скрыты, а не удалены: их элементы ещё нужны скриптам. */
 #tasks[hidden], #problem[hidden], #pepper[hidden], #plan[hidden], .top-nav[hidden] { display: none !important; }
+.dock button:disabled{opacity:.35;cursor:default;pointer-events:none}
+@media (max-width:540px){#zoomIn,#zoomOut{display:none}}
 </style>
 </head>
 <body>
@@ -132,7 +134,6 @@
         <label class="switch"><input type="checkbox" id="cbDrops" checked><span></span>Проекции точек на основание</label>
         <label class="switch"><input type="checkbox" id="cbOrigin"><span></span>Начало координат в вершине A</label>
         <label class="switch"><input type="checkbox" id="cbAuto"><span></span>Автовращение</label>
-        <button class="btn btn-soft wide" type="button" id="openProjection" aria-haspopup="dialog">2D-проекция на основание</button>
       </div>
       <h3 class="sub">Цвет граней</h3>
       <p class="hint" id="paintHint">Кликни по грани, чтобы выбрать её.</p>
@@ -178,6 +179,9 @@
       <div class="row-btns"><button class="btn btn-soft sm" id="angleSec">+ плоскость α</button><button class="btn btn-ghost sm" id="angleClear">Сброс</button></div>
     </div>
     <div class="dock" role="toolbar" aria-label="Вид">
+      <button id="undoBtn" title="Отменить (Ctrl+Z)" aria-label="Отменить" disabled><i data-i="undo"></i></button>
+      <button id="redoBtn" title="Вернуть (Ctrl+Y)" aria-label="Вернуть" disabled><i data-i="redo"></i></button>
+      <span class="sep"></span>
       <button data-view="iso" title="Изометрия (I)"><i data-i="iso"></i></button>
       <button data-view="front" title="Спереди (F)"><i data-i="front"></i></button>
       <button data-view="top" title="Сверху (T)"><i data-i="top"></i></button>
@@ -367,7 +371,6 @@
 <div class="ctx" id="ctx" hidden><div class="ctx-title" id="ctxTitle"></div><dl class="facts" id="ctxBody"></dl><div class="ctx-actions" id="ctxActions"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 <script src="js/vec.js" defer></script>
 <script src="js/qr.js" defer></script>
 <script src="js/figures.js" defer></script>
@@ -375,7 +378,7 @@
 <script src="js/render.js" defer></script>
 <script src="js/room.js" defer></script>
 <script src="js/holo.js" defer></script>
-<script src="js/projection.js" defer></script>
+<script src="js/undo.js" defer></script>
 <script src="js/app.js" defer></script>
 </body>
 </html>
